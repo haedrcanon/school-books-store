@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  RECEIVED
+  PENDING_CONFIRMATION
+  PREPARING
+  READY_FOR_PICKUP
+  OUT_FOR_DELIVERY
+  COMPLETED
+  CANCELED
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  TRACKING_STAFF
+  PRINT_STAFF
+  VIEWER
+}
+
+enum WaseetPrepStatus {
+  NOT_PREPARED
+  READY_TO_FILL
+  CUSTOMER_INFO_READY
+  ORDER_INFO_READY
+  SENT_TO_WASEET
+}
+
+model EducationStage {
+  id        Int              @id @default(autoincrement())
+  name      String           @unique
+  slug      String           @unique
+  sortOrder Int              @default(0)
+  isActive  Boolean          @default(true)
+  grades    EducationGrade[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model EducationGrade {
+  id         Int            @id @default(autoincrement())
+  stageId    Int
+  name       String
+  slug       String         @unique
+  priceIqd   Int
+  sortOrder  Int            @default(0)
+  isActive   Boolean        @default(true)
+  stage      EducationStage @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  orders     Order[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([stageId])
+  @@unique([stageId, name])
+}
+
+model Order {
+  id                   Int              @id @default(autoincrement())
+  orderNumber          String           @unique
+  trackingToken        String           @unique
+  customerName         String
+  governorate          String
+  addressNote          String
+  phone                String
+  classCount           Int              @default(1)
+  customerNote         String?
+  stageSnapshotName    String
+  gradeSnapshotName    String
+  priceSnapshotIqd     Int
+  currentStatus        OrderStatus      @default(RECEIVED)
+  waseetStatus         WaseetPrepStatus @default(NOT_PREPARED)
+  waseetCustomerName   String?
+  waseetPrimaryPhone   String?
+  waseetSecondaryPhone String?
+  waseetCity           String?
+  waseetCityId         Int?
+  waseetRegion         String?
+  waseetRegionId       Int?
+  waseetNearestPoint   String?
+  waseetProductLabel   String?
+  waseetPackageSize    String?
+  waseetPackageSizeId  Int?
+  waseetOrderType      String?
+  waseetItemsCount     Int?
+  waseetAmountIqd      Int?
+  waseetPriceType      String?
+  waseetMerchantNotes  String?
+  waseetReplacement    Boolean          @default(false)
+  waseetShipmentNumber String?
+  waseetLabelNote      String?
+  waseetPreparedAt     DateTime?
+  waseetSentAt         DateTime?
+  waseetOrderId        Int?
+  waseetQrId           Int?
+  waseetQrLink         String?
+  waseetStatusText     String?
+  waseetLastError      String?
+  gradeId              Int?
+  grade                EducationGrade?  @relation(fields: [gradeId], references: [id], onDelete: SetNull)
+  statusLogs           OrderStatusLog[]
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  @@index([trackingToken])
+  @@index([phone])
+  @@index([governorate])
+  @@index([createdAt])
+  @@index([waseetStatus])
+  @@index([waseetShipmentNumber])
+}
+
+model OrderStatusLog {
+  id        Int         @id @default(autoincrement())
+  orderId   Int
+  status    OrderStatus
+  note      String?
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model AdminUser {
+  id              Int      @id @default(autoincrement())
+  username        String   @unique
+  displayName     String   @default("ط§ظ„ظ…ط¯ظٹط± ط§ظ„ط£طµظ„ظٹ")
+  passwordHash    String
+  role            UserRole @default(SUPER_ADMIN)
+  isActive        Boolean  @default(true)
+  isOriginalAdmin Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([role])
+  @@index([isActive])
+}

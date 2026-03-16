@@ -1,0 +1,4 @@
+# بعد استبدال الملفات شغّل هذه الأوامر داخل مسار المشروع
+npx prisma migrate dev --name add_order_note_and_class_count
+npx prisma generate
+npm run build
